@@ -33,6 +33,12 @@ def main() -> None:
     ap.add_argument("--ctx", type=int, default=4096)
     ap.add_argument("--attn-scale", type=float, default=0.0)
     ap.add_argument("--nothink", action="store_true")
+    ap.add_argument("--ssd-streaming", action="store_true", help="Enable SSD streaming in ds4")
+    ap.add_argument("--ssd-streaming-cold", action="store_true", help="Force SSD streaming cold cache")
+    ap.add_argument("--ssd-streaming-sequential-dump", action="store_true", help="Enable SSD streaming sequential activation dump mode")
+    ap.add_argument("--ssd-streaming-cache-experts", type=str, default=None, help="Cache size or expert count for SSD streaming")
+    ap.add_argument("--ssd-streaming-full-layers", type=int, default=None, help="Number of full layers in RAM for SSD streaming")
+    ap.add_argument("--ssd-streaming-preload-experts", type=int, default=None, help="Preload experts count for SSD streaming")
     args = ap.parse_args()
 
     prompts = read_prompts(Path(args.prompts))
@@ -55,6 +61,18 @@ def main() -> None:
                 "--dir-steering-attn", str(args.attn_scale),
                 "-p", prompt,
             ]
+            if args.ssd_streaming:
+                cmd.append("--ssd-streaming")
+            if args.ssd_streaming_cold:
+                cmd.append("--ssd-streaming-cold")
+            if args.ssd_streaming_sequential_dump:
+                cmd.append("--ssd-streaming-sequential-dump")
+            if args.ssd_streaming_cache_experts is not None:
+                cmd.extend(["--ssd-streaming-cache-experts", args.ssd_streaming_cache_experts])
+            if args.ssd_streaming_full_layers is not None:
+                cmd.extend(["--ssd-streaming-full-layers", str(args.ssd_streaming_full_layers)])
+            if args.ssd_streaming_preload_experts is not None:
+                cmd.extend(["--ssd-streaming-preload-experts", str(args.ssd_streaming_preload_experts)])
             if args.nothink:
                 cmd.append("--nothink")
             subprocess.run(cmd, check=True)
