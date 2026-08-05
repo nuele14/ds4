@@ -1223,6 +1223,7 @@ typedef struct {
     bool quality;
     bool ssd_streaming;
     bool ssd_streaming_cold;
+    bool ssd_streaming_sequential_dump;
     bool ssd_streaming_full_layers_set;
     bool self_test_extractors;
 } eval_config;
@@ -1603,6 +1604,8 @@ static eval_config parse_options(int argc, char **argv) {
             c.ssd_streaming = true;
         } else if (!strcmp(arg, "--ssd-streaming-cold")) {
             c.ssd_streaming_cold = true;
+        } else if (!strcmp(arg, "--ssd-streaming-sequential-dump")) {
+            c.ssd_streaming_sequential_dump = true;
         } else if (!strcmp(arg, "--ssd-streaming-cache-experts")) {
             uint32_t experts = 0;
             uint64_t bytes = 0;

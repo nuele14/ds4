@@ -35872,6 +35872,7 @@ struct ds4_engine {
     bool glm_tp_token_prefill;
     bool ssd_streaming;
     bool ssd_streaming_cold;
+    bool ssd_streaming_sequential_dump;
     bool ssd_streaming_full_layers_set;
     ds4_distributed_options distributed;
     ds4_engine_tp_state tp;
@@ -56018,6 +56019,7 @@ static int ds4_engine_open_internal(ds4_engine **out,
     e->glm_tp_token_prefill = opt->tp.glm_token_prefill;
     e->ssd_streaming = opt->ssd_streaming;
     e->ssd_streaming_cold = opt->ssd_streaming_cold;
+    e->ssd_streaming_sequential_dump = opt->ssd_streaming_sequential_dump;
     e->ssd_streaming_full_layers_set = opt->ssd_streaming_full_layers_set;
     e->distributed = opt->distributed;
     e->power_percent = opt->power_percent > 0 ? opt->power_percent : 100;
@@ -56545,6 +56547,9 @@ static int ds4_engine_open_internal(ds4_engine **out,
         ds4_gpu_set_quality(e->quality);
         ds4_gpu_set_glm_model(DS4_MODEL_FAMILY == DS4_MODEL_FAMILY_GLM_DSA);
         ds4_gpu_set_ssd_streaming(e->ssd_streaming);
+        bool seq_dump = e->ssd_streaming_sequential_dump ||
+                        (e->ssd_streaming && getenv("DS4_METAL_GRAPH_DUMP_PREFIX") != NULL);
+        ds4_gpu_set_ssd_streaming_sequential_dump(seq_dump);
         if (!ds4_engine_configure_streaming_auto_cache(e)) {
             ds4_engine_close(e);
             *out = NULL;

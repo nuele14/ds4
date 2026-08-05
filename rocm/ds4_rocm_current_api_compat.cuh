@@ -125,6 +125,10 @@ extern "C" void ds4_gpu_set_ssd_streaming(bool enabled) {
     g_stream_batch_selected_cache.loaded = 0;
 }
 
+extern "C" void ds4_gpu_set_ssd_streaming_sequential_dump(bool enabled) {
+    (void)enabled;
+}
+
 extern "C" void ds4_gpu_set_glm_model(bool enabled) {
     g_glm_model = enabled ? 1 : 0;
 }

@@ -80,6 +80,8 @@ def run_capture(
     ctx: int,
     component: str,
     work: Path,
+    ssd_streaming: bool = False,
+    ssd_cache: str | None = None,
 ) -> list[list[float]]:
     """Run ds4 once and return the last prompt-row dump for every layer."""
     prompt_path = work / "prompt.txt"
@@ -98,8 +100,18 @@ def run_capture(
         "--prompt-file", str(prompt_path),
         "-n", "1",
     ]
-    subprocess.run(cmd, cwd=ds4.parent, env=env, check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    if ssd_streaming:
+        cmd.append("--ssd-streaming")
+        if ssd_cache:
+            cmd.extend(["--ssd-streaming-cache-experts", str(ssd_cache)])
+        cmd.append("--ssd-streaming-sequential-dump")
+    try:
+        subprocess.run(cmd, cwd=ds4.parent, env=env, check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    except subprocess.CalledProcessError as e:
+        err_msg = e.stderr.decode("utf-8", errors="replace") if e.stderr else str(e)
+        print(f"\n[ERROR] ds4 failed for prompt: {prompt}\nError details:\n{err_msg}", flush=True)
+        raise SystemExit(1)
 
     rows: list[list[float]] = []
     for layer in range(N_LAYER):
@@ -142,6 +154,10 @@ def main() -> None:
                     help="average normalized per-pair differences")
     ap.add_argument("--no-orthogonalize", action="store_true",
                     help="do not remove the component parallel to the control mean")
+    ap.add_argument("--ssd-streaming", action="store_true",
+                    help="enable SSD streaming mode in ds4")
+    ap.add_argument("--ssd-streaming-cache-experts", default=None,
+                    help="SSD streaming cache budget (e.g. 32GB or expert count)")
     args = ap.parse_args()
 
     ds4 = Path(args.ds4).resolve()
@@ -165,9 +181,11 @@ def main() -> None:
             gw.mkdir()
             bw.mkdir()
             good_rows = run_capture(ds4, model, good, args.system, args.think,
-                                    args.ctx, args.component, gw)
+                                    args.ctx, args.component, gw,
+                                    args.ssd_streaming, args.ssd_streaming_cache_experts)
             bad_rows = run_capture(ds4, model, bad, args.system, args.think,
-                                   args.ctx, args.component, bw)
+                                   args.ctx, args.component, bw,
+                                   args.ssd_streaming, args.ssd_streaming_cache_experts)
             add_rows(good_sum, good_rows)
             add_rows(bad_sum, bad_rows)
             if args.pair_normalize:
@@ -211,6 +229,7 @@ def main() -> None:
         "good_file": str(Path(args.good_file)),
         "bad_file": str(Path(args.bad_file)),
         "model": str(model),
+        "ssd_streaming": bool(args.ssd_streaming),
         "note": "runtime positive scale suppresses this direction; negative scale amplifies it",
     }
     out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
