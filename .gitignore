@@ -1,4 +1,5 @@
 /ds4
+/dir-steering/out
 /ds4-server
 /ds4-bench
 /ds4-eval
@@ -37,3 +38,4 @@ __pycache__/
 /misc/
 .*.swp
 .DS_Store
+/dir-steering/my_lab

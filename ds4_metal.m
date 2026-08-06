@@ -3577,12 +3577,22 @@ void ds4_gpu_set_glm_model(bool enabled) {
     g_glm_model_mode = enabled ? 1 : 0;
 }
 
+static int g_ssd_streaming_sequential_dump_mode = 0;
+
 void ds4_gpu_set_ssd_streaming(bool enabled) {
     g_ssd_streaming_mode = enabled ? 1 : 0;
     ds4_gpu_stream_expert_cache_clear_all(1);
     if (g_ssd_streaming_mode) {
         fprintf(stderr,
                 "ds4: Metal SSD streaming mode enabled; full model residency and warmup are skipped\n");
+    }
+}
+
+void ds4_gpu_set_ssd_streaming_sequential_dump(bool enabled) {
+    g_ssd_streaming_sequential_dump_mode = enabled ? 1 : 0;
+    if (g_ssd_streaming_sequential_dump_mode) {
+        fprintf(stderr,
+                "ds4: Metal SSD streaming sequential activation dump mode enabled\n");
     }
 }
 
@@ -10283,6 +10293,13 @@ int ds4_gpu_set_model_fd_for_map(int fd, const void *model_map) {
     return 1;
 }
 
+static id<MTLBuffer> ds4_gpu_wrap_model_exact_range_transient(
+        const void *model_map,
+        uint64_t    model_size,
+        uint64_t    offset,
+        uint64_t    len,
+        uint64_t   *inner_offset);
+
 static id<MTLBuffer> ds4_gpu_wrap_model_range(
         const void *model_map,
         uint64_t    model_size,
@@ -10306,6 +10323,14 @@ static id<MTLBuffer> ds4_gpu_wrap_model_range(
         if (offset >= view_start && end <= view_end) {
             *inner_offset = offset - view_start;
             return g_model_views[i].buffer;
+        }
+    }
+
+    if (g_ssd_streaming_sequential_dump_mode) {
+        id<MTLBuffer> buf = ds4_gpu_wrap_model_exact_range_transient(
+                model_map, model_size, offset, len, inner_offset);
+        if (buf) {
+            return buf;
         }
     }
 
