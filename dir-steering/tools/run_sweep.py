@@ -33,12 +33,18 @@ def main() -> None:
     ap.add_argument("--ctx", type=int, default=4096)
     ap.add_argument("--attn-scale", type=float, default=0.0)
     ap.add_argument("--nothink", action="store_true")
-    ap.add_argument("--ssd-streaming", action="store_true", help="Enable SSD streaming in ds4")
-    ap.add_argument("--ssd-streaming-cold", action="store_true", help="Force SSD streaming cold cache")
-    ap.add_argument("--ssd-streaming-sequential-dump", action="store_true", help="Enable SSD streaming sequential activation dump mode")
-    ap.add_argument("--ssd-streaming-cache-experts", type=str, default=None, help="Cache size or expert count for SSD streaming")
-    ap.add_argument("--ssd-streaming-full-layers", type=int, default=None, help="Number of full layers in RAM for SSD streaming")
-    ap.add_argument("--ssd-streaming-preload-experts", type=int, default=None, help="Preload experts count for SSD streaming")
+    ap.add_argument("--ssd-streaming", action="store_true",
+                    help="enable SSD streaming mode in ds4")
+    ap.add_argument("--ssd-streaming-cold", action="store_true",
+                    help="force SSD streaming cold expert cache")
+    ap.add_argument("--ssd-streaming-sequential-dump", action="store_true",
+                    help="enable SSD streaming sequential activation dump mode")
+    ap.add_argument("--ssd-streaming-cache-experts", default=None,
+                    help="SSD streaming cache budget (e.g. 32GB or expert count)")
+    ap.add_argument("--ssd-streaming-full-layers", type=int, default=None,
+                    help="number of full layers kept in RAM for SSD streaming")
+    ap.add_argument("--ssd-streaming-preload-experts", type=int, default=None,
+                    help="preload expert count for SSD streaming")
     args = ap.parse_args()
 
     prompts = read_prompts(Path(args.prompts))

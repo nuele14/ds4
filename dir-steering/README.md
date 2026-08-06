@@ -109,6 +109,21 @@ python3 dir-steering/tools/run_sweep.py \
   --nothink
 ```
 
+For memory-constrained setups using SSD streaming, pass `--ssd-streaming` (and optionally `--ssd-streaming-cache-experts`):
+
+```sh
+python3 dir-steering/tools/run_sweep.py \
+  --ds4 ./ds4 \
+  --model ds4flash.gguf \
+  --direction dir-steering/out/verbosity.f32 \
+  --prompts dir-steering/examples/eval_prompts.txt \
+  --scales "-1,-0.5,0,0.5,1,2" \
+  --tokens 180 \
+  --nothink \
+  --ssd-streaming \
+  --ssd-streaming-cache-experts 32GB
+```
+
 Start with FFN scales between `-1` and `2`. If the model becomes repetitive,
 ignores the prompt, or starts losing factual content, the scale is too strong.
 For this example, `-1` is a good first terse setting and `2` is a good first
